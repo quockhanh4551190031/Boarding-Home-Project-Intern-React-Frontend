@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { houseApi } from "../api/houseApi";
 import { reviewApi } from "../api/reviewApi";
 import HouseCard from "../components/HouseCard";
@@ -16,7 +16,7 @@ import type { HouseSearchResponse } from "../types/house";
 import type { ReviewSummaryItem } from "../types/review";
 import type { RoomSearchParams } from "../types/room";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 6;
 const MAP_LIMIT = 100;
 
 function countActiveFilters(f: RoomSearchParams): number {
@@ -44,7 +44,7 @@ function pageWindow(current: number, total: number): (number | "…")[] {
 }
 
 const pagerBtn = (active: boolean) =>
-    `w-9 h-9 rounded-lg text-sm font-medium tabular-nums transition-colors inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${active
+    `size-9 shrink-0 rounded-lg text-sm font-medium tabular-nums transition-colors inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${active
         ? "bg-primary-container text-on-primary shadow-sm"
         : "bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-low"
     }`;
@@ -79,6 +79,7 @@ export default function HomePage() {
     const [filterOpen, setFilterOpen] = useState(false);
     const [locating, setLocating] = useState(false);
     const [geoError, setGeoError] = useState<string | null>(null);
+    const resultsRef = useRef<HTMLDivElement>(null);
 
     const mapMode = view === "map";
     const radius = near ? radiusKm : null;
@@ -168,8 +169,9 @@ export default function HomePage() {
     };
 
     const goToPage = (p: number) => {
+        if (p === page) return;
         setFilters({ ...filters, page: p });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        resultsRef.current?.scrollIntoView({ block: "start" });
     };
 
     const totalHouses = result?.totalHouses ?? 0;
@@ -244,42 +246,57 @@ export default function HomePage() {
                 </div>
 
                 {result && result.totalPages > 1 && (
-                    <nav aria-label="Phân trang" className="flex justify-center items-center gap-1.5 mt-8">
-                        <button
-                            type="button"
-                            disabled={page === 0}
-                            onClick={() => goToPage(page - 1)}
-                            aria-label="Trang trước"
-                            className={pagerBtn(false)}
-                        >
-                            <span className="material-symbols-outlined">chevron_left</span>
-                        </button>
-                        {pageWindow(page, result.totalPages).map((p, i) =>
-                            p === "…" ? (
-                                <span key={`gap-${i}`} className="px-1 text-on-surface-variant">
-                                    …
-                                </span>
-                            ) : (
-                                <button
-                                    key={p}
-                                    type="button"
-                                    onClick={() => goToPage(p)}
-                                    aria-current={p === page ? "page" : undefined}
-                                    className={pagerBtn(p === page)}
-                                >
-                                    {p + 1}
-                                </button>
-                            )
-                        )}
-                        <button
-                            type="button"
-                            disabled={page >= result.totalPages - 1}
-                            onClick={() => goToPage(page + 1)}
-                            aria-label="Trang sau"
-                            className={pagerBtn(false)}
-                        >
-                            <span className="material-symbols-outlined">chevron_right</span>
-                        </button>
+                    <nav
+                        aria-label="Phân trang"
+                        className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3 sm:justify-between"
+                    >
+                        <span className="text-sm text-on-surface-variant tabular-nums">
+                            {result.currentPage * PAGE_SIZE + 1}–{result.currentPage * PAGE_SIZE + houses.length} / {totalHouses} nhà trọ
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={loading || result.currentPage === 0}
+                                onClick={() => goToPage(result.currentPage - 1)}
+                                aria-label="Trang trước"
+                                className={pagerBtn(false)}
+                            >
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                            </button>
+                            <span className="px-2 text-sm tabular-nums sm:hidden" aria-current="page">
+                                Trang {result.currentPage + 1}/{result.totalPages}
+                            </span>
+                            <div className="hidden items-center gap-1.5 sm:flex">
+                                {pageWindow(result.currentPage, result.totalPages).map((p, i) =>
+                                    p === "…" ? (
+                                        <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-on-surface-variant">
+                                            …
+                                        </span>
+                                    ) : (
+                                        <button
+                                            key={p}
+                                            type="button"
+                                            disabled={loading}
+                                            onClick={() => goToPage(p)}
+                                            aria-current={p === result.currentPage ? "page" : undefined}
+                                            aria-label={`Trang ${p + 1}`}
+                                            className={pagerBtn(p === result.currentPage)}
+                                        >
+                                            {p + 1}
+                                        </button>
+                                    )
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                disabled={loading || result.currentPage >= result.totalPages - 1}
+                                onClick={() => goToPage(result.currentPage + 1)}
+                                aria-label="Trang sau"
+                                className={pagerBtn(false)}
+                            >
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                            </button>
+                        </div>
                     </nav>
                 )}
             </>
@@ -301,34 +318,41 @@ export default function HomePage() {
                 }
             />
 
-            <button
-                type="button"
-                onClick={() => setFilterOpen((o) => !o)}
-                aria-expanded={filterOpen}
-                className={`${btnSecondary} lg:hidden w-full mb-4`}
-            >
-                <span className="material-symbols-outlined !text-[18px]">tune</span>
-                Bộ lọc
-                {activeFilters > 0 && (
-                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary-container text-on-primary text-[11px] font-bold flex items-center justify-center tabular-nums">
-                        {activeFilters}
-                    </span>
-                )}
-            </button>
-
             <div className="flex flex-col lg:flex-row gap-6 items-start">
-                <div className={`${filterOpen ? "block" : "hidden"} lg:block w-full lg:w-72 shrink-0`}>
-                    <RoomFilterSidebar
-                        filters={filters}
-                        sortLocked={!!near}
-                        onChange={(f) => {
-                            setFilters(f);
-                            setFilterOpen(false);
-                        }}
-                    />
+                <div className="sticky top-16 z-40 w-full shrink-0 bg-background py-2 lg:top-20 lg:z-10 lg:w-72 lg:bg-transparent lg:py-0">
+                    <button
+                        type="button"
+                        onClick={() => setFilterOpen((o) => !o)}
+                        aria-expanded={filterOpen}
+                        aria-controls="browse-filters"
+                        className={`${btnSecondary} w-full lg:hidden`}
+                    >
+                        <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">tune</span>
+                        {filterOpen ? "Đóng bộ lọc" : "Bộ lọc"}
+                        {activeFilters > 0 && (
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary-container text-on-primary text-[11px] font-bold flex items-center justify-center tabular-nums">
+                                {activeFilters}
+                            </span>
+                        )}
+                    </button>
+
+                    <div
+                        id="browse-filters"
+                        className={`${filterOpen ? "block" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-xl shadow-md lg:static lg:block lg:max-h-[calc(100dvh-6rem)] lg:shadow-none`}
+                    >
+                        <RoomFilterSidebar
+                            filters={filters}
+                            sortLocked={!!near}
+                            onChange={(f) => {
+                                setFilters(f);
+                                setFilterOpen(false);
+                                resultsRef.current?.scrollIntoView({ block: "start" });
+                            }}
+                        />
+                    </div>
                 </div>
 
-                <div className="flex-1 min-w-0 w-full">
+                <div ref={resultsRef} className="flex-1 min-w-0 w-full scroll-mt-32 lg:scroll-mt-20">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                         <NearMeControl
                             active={!!near}

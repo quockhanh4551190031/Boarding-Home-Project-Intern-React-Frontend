@@ -58,7 +58,7 @@ export default function RoomFilterSidebar({ filters, onChange, sortLocked = fals
     const num = (v: string) => (v ? Number(v) : undefined);
 
     return (
-        <aside className="w-full lg:w-72 shrink-0 bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm p-5 flex flex-col gap-5">
+        <aside className="w-full shrink-0 bg-surface-container-lowest rounded-xl border border-outline-variant/50 shadow-sm p-5 flex flex-col gap-5">
             <div className="flex items-center gap-2 select-none">
                 <div className="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed-variant">
                     <span className="material-symbols-outlined !text-[16px]">tune</span>

@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { forumApi } from "../api/forumApi";
 import { useAuthStore } from "../store/authStore";
-import { UserAvatarLink, UserNameLink } from "../components/ui/UserLink";
+import { UserAvatarLink } from "../components/ui/UserLink";
 import ReportModal from "../components/ReportModal";
 import { alertErrorCls, btnPrimary, inputCls } from "../components/ui/styles";
 import { timeAgo } from "../utils/time";

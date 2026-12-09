@@ -17,7 +17,7 @@ export interface AdminReport {
     reporterEmail: string;
     targetType: ReportStatusType;
     targetId: number;
-    reason: String;
+    reason: string;
     status: ReportStatus;
     createdAt: string;
 }

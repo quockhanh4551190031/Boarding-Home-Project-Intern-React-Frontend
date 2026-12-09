@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { favoriteApi } from "../api/favoriteApi";
 import { roomApi } from "../api/roomApi";
 import CopyLinkButton from "../components/CopyLinkButton";
@@ -29,7 +29,6 @@ const statusInfo: Record<Room["status"], { label: string; tone: BadgeTone }> = {
 
 export default function RoomDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const goLogin = useLoginRedirect();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
