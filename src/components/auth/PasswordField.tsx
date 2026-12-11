@@ -8,6 +8,7 @@ interface Props {
     onChange: (value: string) => void;
     autoComplete: "current-password" | "new-password";
     minLength?: number;
+    describedBy?: string;
     placeholder?: string;
     invalid?: boolean;
 }
@@ -19,6 +20,7 @@ export default function PasswordField({
     onChange,
     autoComplete,
     minLength,
+    describedBy,
     placeholder,
     invalid = false,
 }: Props) {
@@ -41,6 +43,7 @@ export default function PasswordField({
                     minLength={minLength}
                     autoComplete={autoComplete}
                     placeholder={placeholder}
+                    aria-describedby={describedBy}
                     aria-invalid={invalid}
                     className={`${inputCls} pl-10 pr-11 ${invalid ? "ring-2 ring-error/40" : ""}`}
                     value={value}

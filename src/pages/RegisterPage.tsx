@@ -26,6 +26,14 @@ const roleOptions: { value: RegisterRequest["role"]; icon: string; title: string
     },
 ];
 
+const passwordRules = [
+    { label: "Từ 6 đến 72 ký tự", test: (value: string) => value.length >= 6 && value.length <= 72 },
+    { label: "Ít nhất một chữ hoa", test: (value: string) => /\p{Lu}/u.test(value) },
+    { label: "Ít nhất một chữ thường", test: (value: string) => /\p{Ll}/u.test(value) },
+    { label: "Ít nhất một ký tự đặc biệt", test: (value: string) => /[\p{P}\p{S}]/u.test(value) },
+    { label: "Ít nhất một chữ số", test: (value: string) => /\p{Nd}/u.test(value) },
+];
+
 export default function RegisterPage() {
     const location = useLocation();
     const target = useAuthRedirectTarget();
@@ -41,12 +49,17 @@ export default function RegisterPage() {
 
     if (isAuthenticated) return <Navigate to={target} replace />;
 
-    const longEnough = password.length >= 6;
+    const passwordChecks = passwordRules.map(({ label, test }) => ({ label, met: test(password) }));
     const mismatch = confirm.length > 0 && confirm !== password;
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setError(null);
+
+        if (passwordChecks.some(({ met }) => !met)) {
+            setError("Mật khẩu chưa đáp ứng đủ các tiêu chí bên dưới.");
+            return;
+        }
 
         if (password !== confirm) {
             setError("Mật khẩu nhập lại không khớp");
@@ -149,18 +162,24 @@ export default function RegisterPage() {
                         label="Mật khẩu"
                         autoComplete="new-password"
                         minLength={6}
+                        describedBy="password-requirements"
                         value={password}
                         onChange={setPassword}
                     />
-                    <p
-                        className={`mt-1.5 text-xs flex items-center gap-1 ${longEnough ? "text-emerald-700" : "text-on-surface-variant"
-                            }`}
-                    >
-                        <span className="material-symbols-outlined !text-[14px]">
-                            {longEnough ? "check_circle" : "radio_button_unchecked"}
-                        </span>
-                        Tối thiểu 6 ký tự
-                    </p>
+                    <ul id="password-requirements" className="mt-1.5 space-y-1 text-xs">
+                        {passwordChecks.map(({ label, met }) => (
+                            <li
+                                key={label}
+                                className={`flex items-center gap-1 ${met ? "text-emerald-700" : "text-on-surface-variant"}`}
+                            >
+                                <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">
+                                    {met ? "check_circle" : "radio_button_unchecked"}
+                                </span>
+                                {label}
+                                <span className="sr-only">{met ? " — Đạt" : " — Chưa đạt"}</span>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
 
                 <div>
