@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Modal from "./ui/Modal";
 import { roomApi } from "../api/roomApi";
-import { uploadApi } from "../api/uploadApi";
 import { alertErrorCls, btnPrimary, btnSecondary, inputCls } from "./ui/styles";
 import type { Room } from "../types/room";
 
@@ -33,8 +32,7 @@ export default function RoomImageManager({ room, onClose, onUpdated }: Props) {
     setError(null);
     setBusy(true);
     try {
-      const uploadedUrl = await uploadApi.uploadImage(file);
-      await roomApi.addImage(room.id, uploadedUrl, room.images.length === 0);
+      await roomApi.uploadImage(room.id, file);
       onUpdated();
     } catch {
       setError("Tải ảnh lên thất bại, thử lại sau");
@@ -138,7 +136,7 @@ export default function RoomImageManager({ room, onClose, onUpdated }: Props) {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
             onChange={handleFileSelect}
             disabled={busy}
             className="hidden"
@@ -155,7 +153,7 @@ export default function RoomImageManager({ room, onClose, onUpdated }: Props) {
               add_photo_alternate
             </span>
             {busy ? "Đang tải lên..." : "Chọn ảnh từ máy tính"}
-            <span className="text-xs text-outline">JPG, PNG, tối đa 5MB</span>
+            <span className="text-xs text-outline">JPG, PNG, WebP, GIF, AVIF · tối đa 5 MB</span>
           </label>
         </>
       ) : (

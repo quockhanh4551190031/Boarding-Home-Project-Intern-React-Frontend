@@ -44,6 +44,13 @@ export const roomApi = {
     return res.data;
   },
 
+  uploadImage: (roomId: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return axiosClient.post(`/rooms/${roomId}/images/upload`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
   deleteImage: (roomId: number, imageId: number) =>
     axiosClient.delete(`/rooms/${roomId}/images/${imageId}`),
 
